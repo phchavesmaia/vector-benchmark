@@ -5,14 +5,14 @@ using DelimitedFiles
 
 const DATA_DIR = joinpath(dirname(@__DIR__), "data")
 
-# Keep geometry conversion outside measured sections, just like geometryops/.
+# keeping geometry conversion outside measured sections
 read_points() = GeoIO.load(joinpath(DATA_DIR, "points.gpkg"); repair=false)
 read_polygon() = only(domain(GeoIO.load(joinpath(DATA_DIR, "polygon.gpkg"); repair=false)))
 
 """
     write_benchmark_as_csv(benchmark; task)
 
-Record raw Chairmarks samples using the same CSV layout as geometryops/.
+Record raw Chairmarks samples using the same CSV layout of geometryops/.
 """
 function write_benchmark_as_csv(benchmark::Chairmarks.Benchmark; task, package="geostats")
     times = getproperty.(benchmark.samples, :time)

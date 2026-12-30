@@ -1,13 +1,9 @@
 include("utils.jl")
 
-# Same 500,000 points and 100-metre radius.
-# Meshes.Dilate returns polygonal buffers, but its polygonal
-# approximation is not configurable to GEOS quadsegs=30 here.
-# See README.md before interpreting cross-package timings.
-points = collect(domain(read_points()))
-dilation = Dilate(100)
+points = read_points()
+dilation = Dilate(100) # currently uses a 50 segment discretization for the buffer approximation; not 120 as the other packages
 
-buffer_points(points, dilation) = map(dilation, points)
+buffer_points(points, dilation) = points |> dilation
 
 benchmark = @be buffer_points($points, $dilation) seconds=60
 write_benchmark_as_csv(benchmark; task="buffer")
