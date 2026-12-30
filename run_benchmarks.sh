@@ -1,13 +1,14 @@
 #!/bin/bash
+set -e
 
 R_packages=(sf terra s2 geos)
 Python_packages=(geopandas)
-Julia_packages=(geometryops)
+Julia_packages=(geometryops geostats)
 
-mkdir results
+mkdir -p results
 
 # run R benchmarks
-for i in ${R_packages[*]}
+for i in "${R_packages[@]}"
 do
   for path in "${i}"/*
   do
@@ -17,7 +18,7 @@ do
 done
 
 # run Python benchmarks
-for i in ${Python_packages[*]}
+for i in "${Python_packages[@]}"
 do
   for path in "${i}"/*
   do
@@ -26,13 +27,14 @@ do
   done
 done
 
-# run Julia benchmarks
-julia --project=./geometryops -e 'using Pkg; Pkg.instantiate()'
-for i in ${Julia_packages[*]}
+# run Julia benchmarks, each in its own project environment
+for i in "${Julia_packages[@]}"
 do
-  for path in "${i}"/*.jl
+  julia --project="./$i" -e 'using Pkg; Pkg.instantiate()'
+  for task in buffer distance intersects load sample transform write
   do
+    path="$i/$task.jl"
     echo "$path"
-    julia --project=./geometryops "$path"
+    julia --project="./$i" "$path"
   done
 done

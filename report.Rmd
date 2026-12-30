@@ -33,7 +33,8 @@ cat("geopandas 1.1.1")
 ```{r collapse=TRUE}
 # check it manually
 cat("Julia 1.11.7", "\n")
-cat("GeometryOps 0.1.26")
+cat("GeometryOps 0.1.26", "\n")
+cat("GeoStats.jl: see geostats/Project.toml for benchmark dependencies")
 ```
 
 ```{r}
@@ -177,7 +178,7 @@ df_agg = aggregate(time ~ task + package, df, median)
 
 # language as a new variable
 df_agg$lang = ifelse(df_agg$package %in% "geopandas", "Python", NA)
-df_agg$lang = ifelse(df_agg$package %in% "geometryops", "Julia", df_agg$lang)
+df_agg$lang = ifelse(df_agg$package %in% c("geometryops", "geostats"), "Julia", df_agg$lang)
 df_agg$lang[is.na(df_agg$lang)] = "R"
 df_agg$lang = as.factor(df_agg$lang)
 

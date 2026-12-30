@@ -1,21 +1,23 @@
 # Vector processing benchmarks
-This repository contains a collection of vector processing benchmarks for Python and R packages.
-The tests cover the most common operations such as loading and saving a geopackage file, sampling points in a polygon, creating buffers, transformating the coordinate system (CRS), calculating the distance between points, and intersecting geometries.
 
-Note that all operations were performed in the Cartesian coordinate system excluding [s2](https://github.com/r-spatial/s2) package, where calculations were performed on the sphere (this may affects the longer calculation times).
-For more information, see the "[Spherical geometry in sf using s2geometry](https://r-spatial.github.io/sf/articles/sf7.html)" article and [presentation](https://www.youtube.com/watch?v=zqRhF2XM1CE) at the FOSS4G 2021 conference.
+This repository contains a collection of vector processing benchmarks for Python, R and Julia packages.
 
-<img src="comparison.png" width="100%"/> 
+The tests cover common operations: loading and saving a GeoPackage file, sampling points in a polygon, creating buffers, transforming the coordinate reference system (CRS), calculating the distance between points, and intersecting geometries.
 
-The detailed results are available at https://kadyb.github.io/vector-benchmark/report.html.
+All operations use a Cartesian coordinate system except [s2](https://github.com/r-spatial/s2), where calculations are performed on the sphere. For details see [Spherical geometry in sf using s2geometry](https://r-spatial.github.io/sf/articles/sf7.html).
 
-For high-performance data frames processing in R, check [data.table](https://grantmcdermott.com/posts/fast-geospatial-datatable-geos/) and [collapse](https://sebkrantz.github.io/collapse/articles/collapse_and_sf.html).
+<img src="comparison.png" width="100%"/>
 
-You may also be interested in the [raster processing benchmarks](https://github.com/kadyb/raster-benchmark).
+The detailed published results are available at https://kadyb.github.io/vector-benchmark/report.html. The checked-in figure predates the GeoStats contribution and must not be interpreted as including GeoStats results.
+
+For high-performance data frame processing in R, see [data.table](https://grantmcdermott.com/posts/fast-geospatial-datatable-geos/) and [collapse](https://sebkrantz.github.io/collapse/articles/collapse_and_sf.html).
+
+See also the [raster processing benchmarks](https://github.com/kadyb/raster-benchmark).
 
 ## Software
+
 **Python**:
-- [geopandas](https://github.com/geopandas/geopandas)
+- [GeoPandas](https://github.com/geopandas/geopandas)
 
 **R**:
 - [sf](https://github.com/r-spatial/sf)
@@ -25,32 +27,34 @@ You may also be interested in the [raster processing benchmarks](https://github.
 
 **Julia**:
 - [GeometryOps.jl](https://github.com/JuliaGeo/GeometryOps.jl)
+- [GeoStats.jl](https://github.com/JuliaEarth/GeoStats.jl) ecosystem (geometry via Meshes.jl, I/O via GeoIO.jl)
 
 ## Reproduction
-1. Generate the data from `data/` folder in R.
-2. Run all benchmarks using batch script (`run_benchmarks.sh`) or single benchmarks files.
 
-**Batch script**
-```
-cd vector-benchmark
+1. Generate datasets by running `Rscript data/points.R` and `Rscript data/polygon.R` from the repository root.
+2. Run all benchmarks with `./run_benchmarks.sh` or run one benchmark directly.
+
+```sh
 ./run_benchmarks.sh
 ```
 
-**Single benchmark**
-```
+```sh
 Rscript sf/buffer.R
+pixi run python geopandas/buffer.py
+julia --project=geostats -e 'using Pkg; Pkg.instantiate()'
+julia --project=geostats geostats/validate.jl
+julia --project=geostats geostats/buffer.jl
 ```
 
-```
-python3 geopandas/buffer.py
-```
+See [geostats/README.md](geostats/README.md) for GeoStats-specific correctness checks and important methodology caveats (particularly buffer resolution and sampling strategies).
 
 ## Dataset
-The dataset is synthetically generated and consists of 500,000 points in a planar coordinate system.
+
+The dataset is synthetically generated and consists of approximately 500,000 points in a planar coordinate system (EPSG:2180). Input GeoPackage files are generated locally and are not stored in Git.
 
 ## Hardware configuration
+
+Original published benchmark hardware:
 - CPU: AMD Ryzen 9 5900X @ 3.7 GHz
 - RAM: 64 GB
 - OS: Ubuntu 22.04.5 LTS
-
-
