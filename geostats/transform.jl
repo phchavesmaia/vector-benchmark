@@ -5,5 +5,7 @@ include("utils.jl")
 points = read_points()
 projection = Proj(EPSG{4326})
 
-benchmark = @be $points |> $projection seconds=15
+reproject_table(table, projection) = table |> projection
+
+benchmark = @be reproject_table($points, $projection) seconds=15
 write_benchmark_as_csv(benchmark; task="transform")
