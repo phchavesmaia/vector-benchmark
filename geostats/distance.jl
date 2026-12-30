@@ -1,6 +1,6 @@
 include("utils.jl")
 
-points = read_points()[1:5000]
+points = read_points()[1:5000, :]
 const metric = EuclideanDistance()
 
 pairwise_distances(points) = [metric(a, b) for a in points, b in points]
