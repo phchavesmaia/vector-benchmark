@@ -2,8 +2,8 @@ include("utils.jl")
 
 # Smoke/correctness checks; not timed. Generate input GPKGs with
 # Rscript data/points.R and Rscript data/polygon.R first.
-points = collect(domain(read_points()))
-polygon = read_polygon()
+points = read_points() |> domain
+polygon = read_polygon() |> domain
 @assert length(points) >= 5000
 
 # Compare against the two source rectangles, independently of Meshes'
@@ -21,7 +21,7 @@ d = EuclideanDistance()
 @assert iszero(d(points[1], points[1]))
 @assert d(points[1], points[2]) >= zero(d(points[1], points[2]))
 
-sampled = collect(sample(polygon, HomogeneousSampling(1000)))
+sampled = collect(_sample(polygon, 1000))
 @assert length(sampled) == 1000
 @assert all(p -> intersects(p, polygon), sampled)
 

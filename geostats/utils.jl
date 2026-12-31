@@ -9,6 +9,26 @@ const DATA_DIR = joinpath(dirname(@__DIR__), "data")
 read_points() = GeoIO.load(joinpath(DATA_DIR, "points.gpkg"); repair=false)
 read_polygon() = GeoIO.load(joinpath(DATA_DIR, "polygon.gpkg"); repair=false)
 
+# Create a `sample` function in the vein of the Python function (used in sample.py)
+function _sample(polygon, size)
+    box = boundingbox(polygon)
+    pmin, pmax = extrema(box)
+
+    xmin, ymin = to(pmin)
+    xmax, ymax = to(pmax)
+
+    map(1:size) do _
+        while true
+            x = xmin + (xmax - xmin) * rand()
+            y = ymin + (ymax - ymin) * rand()
+            point = Point(x, y)
+            if point ∈ polygon
+                return point
+            end
+        end
+    end
+end
+
 """
     write_benchmark_as_csv(benchmark; task)
 
