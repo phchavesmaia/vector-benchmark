@@ -1,90 +1,152 @@
-using CairoMakie, DelimitedFiles, Statistics
-
-results_path = joinpath(dirname(@__DIR__), "results")
-results_files = readdir(results_path; join = false)
-regex = r"(\w+)-(\w+).csv"
-regex_matches = match.(regex, results_files)
-results = map(regex_matches) do match
-    task, package = match.captures
-
-    data, header = DelimitedFiles.readdlm(
-        joinpath(results_path, "$task-$package.csv"),
-        ';',
-        String;
-        header=true
-    )
-
-    times = parse.(Float64, replace.(data[:, end], "," => "."))
-
-    (task, package, times)
-end
-
-m1 = regex_matches[1]
-task, package = m1.captures
-data = DelimitedFiles.readdlm(joinpath(results_path, "$task-$package.csv"), ';', header = true)
-data[1][:, end]
-
-
-f = Figure()
-
-for (idx, task) in enumerate(unique(first.(results)))
-    records = filter(r -> r[1] == task, results)
-    colors = fill(Makie.wong_colors()[1], length(records))
-    records_ind = findfirst(==("geometryops"), getindex.(records, 2))
-    if !isnothing(records_ind)
-        println("Found GeometryOps for $task, coloring it")
-        colors[findfirst(==("geometryops"), getindex.(records, 2))] = Makie.wong_colors()[3]
-    end
-    a, p = barplot(f[idx, 1],
-        1:length(records), 
-        Statistics.median.(last.(records)); 
-        color = colors,
-        direction = :x, 
-        axis = (; 
-            title = task, 
-            yticks = (1:length(records), getindex.(records, 2)),
-            ylabel = "Package",
-            xlabel = "Median time (s)",
-        )
-    )
-end
-
-resize!(f, 800, 1500)
-f
-save("benchmarks-barplots.png", f; px_per_unit=2)
-
-# summary plot
-
-
+using CairoMakie
 using MakieTeX
+using SwarmMakie
+using DelimitedFiles
+using Statistics
+using Downloads: download
 
-language_svgs = Dict(
-    "julia" => read(download(
-        "https://raw.githubusercontent.com/devicons/devicon/master/icons/julia/julia-plain.svg"
-    ), String),
-    "r" => read(download(
-        "https://raw.githubusercontent.com/file-icons/icons/master/svg/R.svg"
-    ), String),
-    "python" => read(download(
-        "https://raw.githubusercontent.com/file-icons/MFixx/master/svg/python.svg"
-    ), String),
-)
+# ------------------------------------------------------------------
+# Configuration
+# ------------------------------------------------------------------
 
-language_marker_dict = Dict(
-    lang => MakieTeX.SVGDocument(svg)
-    for (lang, svg) in language_svgs
-)
+const ROOT_DIR = dirname(@__DIR__)
+const RESULTS_DIR = joinpath(ROOT_DIR, "results")
 
-# create a map from package name to marker
-package_language = Dict(
-    "sf" => "r",
-    "s2" => "r",
-    "terra" => "r",
-    "geos" => "r",
-    "geopandas" => "python",
+const PACKAGE_ORDER = [
+    "sf",
+    "terra",
+    "s2",
+    "geos",
+    "geopandas",
+    "geometryops",
+    "geostats",
+]
+
+const PACKAGE_LANGUAGE = Dict(
+    "sf"          => "r",
+    "terra"       => "r",
+    "s2"          => "r",
+    "geos"        => "r",
+    "geopandas"   => "python",
     "geometryops" => "julia",
-    "geostats" => "julia",
+    "geostats"    => "julia",
 )
+
+const COLORS = Dict(
+    "sf"          => Makie.wong_colors()[2],
+    "terra"       => Makie.wong_colors()[1],
+    "s2"          => Makie.wong_colors()[6],
+    "geos"        => Makie.wong_colors()[4],
+    "geopandas"   => Makie.wong_colors()[5],
+    "geometryops" => Makie.wong_colors()[3],
+    "geostats"    => RGBAf(0.35, 0.18, 0.60, 1),
+)
+
+const LOGO_URLS = Dict(
+    "julia"  => "https://raw.githubusercontent.com/devicons/devicon/master/icons/julia/julia-plain.svg",
+    "r"      => "https://raw.githubusercontent.com/file-icons/icons/master/svg/R.svg",
+    "python" => "https://raw.githubusercontent.com/file-icons/MFixx/master/svg/python.svg",
+)
+
+# ------------------------------------------------------------------
+# Load benchmark results
+# ------------------------------------------------------------------
+
+function read_results(dir)
+    pattern = r"^(\w+)-(\w+)\.csv$"
+
+    files = filter(
+        file -> occursin(pattern, file),
+        readdir(dir)
+    )
+
+    map(files) do file
+        task, package = match(pattern, file).captures
+
+        data, _ = readdlm(
+            joinpath(dir, file),
+            ';',
+            String;
+            header=true
+        )
+
+        times = parse.(
+            Float64,
+            replace.(data[:, end], "," => ".")
+        )
+
+        isempty(times) && error("No runtimes in $file")
+
+        all(t -> isfinite(t) && t >= 0, times) ||
+            error("Invalid runtimes in $file")
+
+        (
+            task = String(task),
+            package = String(package),
+            time = median(times)
+        )
+    end
+end
+
+results = read_results(RESULTS_DIR)
+
+isempty(results) && error("No benchmark results found")
+
+tasks = sort(unique([r.task for r in results]))
+
+packages = filter(
+    pkg -> any(r -> r.package == pkg, results),
+    PACKAGE_ORDER
+)
+
+# ------------------------------------------------------------------
+# Individual bar plots
+# ------------------------------------------------------------------
+
+function plot_barplots(results, tasks)
+    f = Figure(
+        size = (800, 1500),
+        backgroundcolor = :white
+    )
+
+    for (i, task) in enumerate(tasks)
+        records = filter(r -> r.task == task, results)
+
+        names = [r.package for r in records]
+        times = [r.time for r in records]
+        colors = [COLORS[pkg] for pkg in names]
+
+        ax = Axis(
+            f[i, 1];
+            title = task,
+            yticks = (1:length(names), names),
+            xlabel = "Median time (s)",
+            ylabel = "Package"
+        )
+
+        barplot!(
+            ax,
+            1:length(records),
+            times;
+            color = colors,
+            direction = :x
+        )
+    end
+
+    f
+end
+
+barplots = plot_barplots(results, tasks)
+
+save(
+    joinpath(ROOT_DIR, "benchmarks-barplots.png"),
+    barplots;
+    px_per_unit = 2
+)
+
+# ------------------------------------------------------------------
+# SVG language markers
+# ------------------------------------------------------------------
 
 function colored_logo(svg, color)
     hex = join(
@@ -101,75 +163,122 @@ function colored_logo(svg, color)
     MakieTeX.SVGDocument(svg)
 end
 
-# package name to color
-color_map = Dict(
-    # R packages
-    "sf" => Makie.wong_colors()[2],
-    "s2" => Makie.wong_colors()[6],
-    "terra" => Makie.wong_colors()[1],
-    "geos" => Makie.wong_colors()[4],
-    # Python package
-    "geopandas" => Makie.wong_colors()[5],
-    # Julia package
-    "geometryops" => Makie.wong_colors()[3],
-    "geostats" => Makie.wong_colors()[7],
+language_svgs = Dict(
+    lang => read(download(url), String)
+    for (lang, url) in LOGO_URLS
 )
 
-marker_map = Dict(
-    pkg => colored_logo(language_svgs[lang], color_map[pkg])
-    for (pkg, lang) in package_language
+language_markers = Dict(
+    lang => MakieTeX.SVGDocument(svg)
+    for (lang, svg) in language_svgs
 )
 
-result_tasks = getindex.(results, 1) .|> string
-result_pkgs  = getindex.(results, 2) .|> string
-result_times = Statistics.median.(getindex.(results, 3))
-
-using SwarmMakie # for beeswarm plots and dodging
-
-using CategoricalArrays
-using Makie: RGBA
-
-ca = CategoricalArray(result_tasks)
-
-group_marker = [MarkerElement(; color = color_map[package], marker = marker_map[package], markersize = 12) for package in keys(marker_map)]
-names_marker = collect(keys(marker_map))
-lang_markers = ["R" => language_marker_dict["r"], "Python" => language_marker_dict["python"], "Julia" => language_marker_dict["julia"]]
-group_package = [MarkerElement(; marker, markersize = 12, color = :black) for (lang, marker) in lang_markers]
-names_package = first.(lang_markers)
-
-f, a, p = beeswarm(
-    ca.refs, result_times;
-    marker = getindex.((marker_map,), result_pkgs), 
-    color = getindex.((color_map,), result_pkgs),
-    markersize = 10,
-    axis = (;
-        xticks = (1:length(ca.pool.levels), ca.pool.levels),
-        xlabel = "Task",
-        ylabel = "Median time (s)",
-        yscale = log10,
-        title = "Benchmark vector operations",
-        xgridvisible = false,
-        xminorgridvisible = true,
-        yminorgridvisible = true,
-        yminorticks = IntervalsBetween(5),
-        ygridcolor = RGBA{Float32}(0.0f0,0.0f0,0.0f0,0.05f0),
-    ),
-    figure = (; backgroundcolor = RGBAf(1, 1, 1, 0))
+package_markers = Dict(
+    pkg => colored_logo(
+        language_svgs[PACKAGE_LANGUAGE[pkg]],
+        COLORS[pkg]
+    )
+    for pkg in packages
 )
-leg = Legend(
-    f[1, 2],
-    [group_marker, group_package],
-    [names_marker, names_package],
-    ["Package", "Language"],
-    tellheight = false,
-    tellwidth = true,
-    gridshalign = :left,
-)
-resize!(f, 650, 450)
-f.scene.backgroundcolor[] = RGBAf(1, 1, 1, 1)
-a.backgroundcolor[] = RGBAf(1, 1, 1, 1)
-leg.backgroundcolor[] = RGBAf(1, 1, 1, 1)
 
-p.markersize[] = 13
-f
-save("comparison.png", f; px_per_unit=2)
+# ------------------------------------------------------------------
+# Summary beeswarm plot
+# ------------------------------------------------------------------
+
+function plot_summary(
+    results,
+    tasks,
+    packages,
+    package_markers,
+    language_markers
+)
+    task_index = Dict(
+        task => i for (i, task) in enumerate(tasks)
+    )
+
+    xs = [task_index[r.task] for r in results]
+    ys = [r.time for r in results]
+
+    for r in results
+        r.time > 0 || error(
+            "Non-positive median runtime: $(r.task)-$(r.package)"
+        )
+    end
+
+    markers = [package_markers[r.package] for r in results]
+    colors = [COLORS[r.package] for r in results]
+
+    f, ax, p = beeswarm(
+        xs,
+        ys;
+        marker = markers,
+        color = colors,
+        markersize = 13,
+        axis = (;
+            title = "Benchmark vector operations",
+            xlabel = "Task",
+            ylabel = "Median time (s)",
+            xticks = (1:length(tasks), tasks),
+            yscale = log10,
+            backgroundcolor = :white,
+            xgridvisible = false,
+            xminorgridvisible = true,
+            yminorgridvisible = true,
+            yminorticks = IntervalsBetween(5),
+            ygridcolor = RGBAf(0, 0, 0, 0.05)
+        ),
+        figure = (;
+            size = (900, 450),
+            backgroundcolor = :white
+        )
+    )
+
+    # Package legend
+    package_elements = [
+        MarkerElement(
+            marker = package_markers[pkg],
+            color = COLORS[pkg],
+            markersize = 13
+        )
+        for pkg in packages
+    ]
+
+    # Language legend
+    language_names = ["R", "Python", "Julia"]
+
+    language_elements = [
+        MarkerElement(
+            marker = language_markers[lowercase(lang)],
+            color = :black,
+            markersize = 13
+        )
+        for lang in language_names
+    ]
+
+    Legend(
+        f[1, 2],
+        [package_elements, language_elements],
+        [packages, language_names],
+        ["Package", "Language"];
+        tellheight = false,
+        tellwidth = true,
+        gridshalign = :left,
+        backgroundcolor = :white
+    )
+
+    f
+end
+
+summary = plot_summary(
+    results,
+    tasks,
+    packages,
+    package_markers,
+    language_markers
+)
+
+save(
+    joinpath(ROOT_DIR, "comparison.png"),
+    summary;
+    px_per_unit = 2
+)
