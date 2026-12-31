@@ -143,8 +143,10 @@ leg = Legend(
     gridshalign = :left,
 )
 resize!(f, 650, 450)
-a.backgroundcolor[] = RGBAf(1, 1, 1, 0)
-leg.backgroundcolor[] = RGBAf(1, 1, 1, 0)
+f.scene.backgroundcolor[] = RGBAf(1, 1, 1, 1)
+a.backgroundcolor[] = RGBAf(1, 1, 1, 1)
+leg.backgroundcolor[] = RGBAf(1, 1, 1, 1)
+
 p.markersize[] = 13
 f
 save("comparison.png", f; px_per_unit=2)
