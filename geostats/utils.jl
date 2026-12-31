@@ -7,7 +7,7 @@ const DATA_DIR = joinpath(dirname(@__DIR__), "data")
 
 # keeping geometry conversion outside measured sections
 read_points() = GeoIO.load(joinpath(DATA_DIR, "points.gpkg"); repair=false)
-read_polygon() = only(domain(GeoIO.load(joinpath(DATA_DIR, "polygon.gpkg"); repair=false)))
+read_polygon() = GeoIO.load(joinpath(DATA_DIR, "polygon.gpkg"); repair=false)
 
 """
     write_benchmark_as_csv(benchmark; task)
