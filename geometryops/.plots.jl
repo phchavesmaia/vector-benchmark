@@ -6,8 +6,17 @@ regex = r"(\w+)-(\w+).csv"
 regex_matches = match.(regex, results_files)
 results = map(regex_matches) do match
     task, package = match.captures
-    data = DelimitedFiles.readdlm(joinpath(results_path, "$task-$package.csv"), ';', header = true)
-    (task, package, parse.(Float64, replace.(data[1][:, end], ("," => ".",))))
+
+    data, header = DelimitedFiles.readdlm(
+        joinpath(results_path, "$task-$package.csv"),
+        ';',
+        String;
+        header=true
+    )
+
+    times = parse.(Float64, replace.(data[:, end], "," => "."))
+
+    (task, package, times)
 end
 
 m1 = regex_matches[1]
@@ -48,13 +57,15 @@ f
 
 using MakieTeX # to render SVG
 # get language logo SVGs
-language_logo_url(lang::String) = "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/$(lowercase(lang))/$(lowercase(lang))-plain.svg"
+language_logo_url(lang::String) = "https://raw.githubusercontent.com/devicons/devicon/master/icons/$lang/$lang-plain.svg"
+
 language_marker_dict = Dict(
-    [
-        key => MakieTeX.SVGDocument(read(download(language_logo_url(key)), String)) 
-        for key in ("C", "Go", "javascript", "julia", "python", "r")
-    ]
+    lang => MakieTeX.SVGDocument(
+        read(download(language_logo_url(lang)), String)
+    )
+    for lang in ("julia", "python", "r")
 )
+
 language_marker_dict["r"] = MakieTeX.SVGDocument(read(download("https://raw.githubusercontent.com/file-icons/icons/master/svg/R.svg"), String));
 language_marker_dict["python"] = MakieTeX.SVGDocument(read(download("https://raw.githubusercontent.com/file-icons/MFixx/master/svg/python.svg"), String));
 
