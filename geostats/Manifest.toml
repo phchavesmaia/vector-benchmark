@@ -2,7 +2,7 @@
 
 julia_version = "1.13.6"
 manifest_format = "2.1"
-project_hash = "f90ec4ec381ada93a613c8c75b60c27d5a4b84d5"
+project_hash = "d8875943c5f38a58e24211b324905334a93659d0"
 
 [[deps.ADTypes]]
 git-tree-sha1 = "00374eeeb7065e0d08fbc44a813d41ed109a4ffa"
@@ -555,8 +555,7 @@ version = "0.1.13"
 
 [[deps.CoordRefSystems]]
 deps = ["ForwardDiff", "Random", "Rotations", "StaticArrays", "Unitful"]
-git-tree-sha1 = "5582065c23d7b9d8589980c3dee58bbddea0f867"
-registries = "General"
+path = "/home/phcha/CoordRefSystems.jl"
 uuid = "b46f11dc-f210-4604-bfba-323c1ec968cb"
 version = "0.21.5"
 
