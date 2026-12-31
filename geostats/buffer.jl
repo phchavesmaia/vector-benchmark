@@ -1,16 +1,30 @@
 include("utils.jl")
 
-# Read points into a table format
+# Read the same projected points into a GeoTable.
 points = read_points()
 
-# Create the buffer transformation. 
-# It currently uses a 50 segment discretization for the buffer approximation.
-# The other packages benchmarked use 120 segments, instead.
-dilation = Dilate(100) 
+# A planar point buffer with 12 segments per quadrant (48 per circle).
+# Dilate uses a fixed default discretization, so explicitly discretize
+# the circular boundary to match the GEOS-based benchmarks.
+function buffer_point(point, distance, discretization)
+    circle = boundary(Ball(point, distance))
+    Pgon(vertices(discretize(circle, discretization)))
+end
 
-# Defining the function to apply the buffer transformation to the points
-buffer_points(points, dilation) = points |> dilation
+function buffer_points(points, distance, discretization)
+    polygons = [buffer_point(p, distance, discretization) for p in domain(points)]
+    georef(values(points), polygons)
+end
 
-# Benchmarking the buffer transformation on the points dataset
-benchmark = @be buffer_points($points, $dilation) seconds=60
+distance = 100
+discretization = RegularDiscretization(48)
+
+# Check geometry count, polygon resolution and CRS outside the timed workload.
+p = first(domain(points))
+polygon = buffer_point(p, distance, discretization)
+@assert nvertices(polygon) == 48
+@assert crs(polygon) == crs(p)
+@assert area(polygon) > zero(area(polygon))
+
+benchmark = @be buffer_points($points, $distance, $discretization) seconds=60
 write_benchmark_as_csv(benchmark; task="buffer")

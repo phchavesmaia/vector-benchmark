@@ -18,7 +18,7 @@ polygon = GO.tuples(only(polygon_gpkg.geometry))
 # Benchmark the buffer function
 # This uses the `Chairmarks.jl` package to benchmark the `GO.buffer` function.
 # The benchmark will run for 60 seconds.
-benchmark = @be GO.buffer.((GO.GEOS((;quadsegs=30)),), point_set, 100) seconds=60
+benchmark = @be GO.buffer.((GO.GEOS((;quadsegs=12)),), point_set, 100) seconds=60
 
 # Write the results to a CSV file
 write_benchmark_as_csv(benchmark; task = "buffer")

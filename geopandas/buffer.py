@@ -11,7 +11,7 @@ t_list = [None] * 10
 for i in range(10):
     tic = timeit.default_timer()
 
-    buffer = gdf.buffer(100, resolution = 30)
+    buffer = gdf.buffer(100, resolution = 12)
 
     toc = timeit.default_timer()
     t_list[i] = round(toc - tic, 4)
