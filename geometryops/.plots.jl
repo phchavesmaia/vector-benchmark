@@ -56,33 +56,51 @@ save("benchmarks-barplots.png", f; px_per_unit=2)
 # summary plot
 
 
-using MakieTeX # to render SVG
-# get language logo SVGs
-language_logo_url(lang::String) = "https://raw.githubusercontent.com/devicons/devicon/master/icons/$lang/$lang-plain.svg"
+using MakieTeX
+
+language_svgs = Dict(
+    "julia" => read(download(
+        "https://raw.githubusercontent.com/devicons/devicon/master/icons/julia/julia-plain.svg"
+    ), String),
+    "r" => read(download(
+        "https://raw.githubusercontent.com/file-icons/icons/master/svg/R.svg"
+    ), String),
+    "python" => read(download(
+        "https://raw.githubusercontent.com/file-icons/MFixx/master/svg/python.svg"
+    ), String),
+)
 
 language_marker_dict = Dict(
-    lang => MakieTeX.SVGDocument(
-        read(download(language_logo_url(lang)), String)
-    )
-    for lang in ("julia", "python", "r")
+    lang => MakieTeX.SVGDocument(svg)
+    for (lang, svg) in language_svgs
 )
-
-language_marker_dict["r"] = MakieTeX.SVGDocument(read(download("https://raw.githubusercontent.com/file-icons/icons/master/svg/R.svg"), String));
-language_marker_dict["python"] = MakieTeX.SVGDocument(read(download("https://raw.githubusercontent.com/file-icons/MFixx/master/svg/python.svg"), String));
 
 # create a map from package name to marker
-marker_map = Dict(
-    # R packages
-    "sf" => language_marker_dict["r"],
-    "s2" => language_marker_dict["r"],
-    "terra" => language_marker_dict["r"],
-    "geos" => language_marker_dict["r"],
-    # Python package
-    "geopandas" => language_marker_dict["python"],
-    # Julia package
-    "geometryops" => language_marker_dict["julia"],
-    "geostats" => language_marker_dict["julia"],
+package_language = Dict(
+    "sf" => "r",
+    "s2" => "r",
+    "terra" => "r",
+    "geos" => "r",
+    "geopandas" => "python",
+    "geometryops" => "julia",
+    "geostats" => "julia",
 )
+
+function colored_logo(svg, color)
+    hex = join(
+        string(round(Int, 255 * v); base=16, pad=2)
+        for v in (color.r, color.g, color.b)
+    )
+
+    svg = replace(
+        svg,
+        "<path" => "<path fill=\"#$hex\"",
+        "<circle" => "<circle fill=\"#$hex\""
+    )
+
+    MakieTeX.SVGDocument(svg)
+end
+
 # package name to color
 color_map = Dict(
     # R packages
@@ -95,6 +113,11 @@ color_map = Dict(
     # Julia package
     "geometryops" => Makie.wong_colors()[3],
     "geostats" => Makie.wong_colors()[7],
+)
+
+marker_map = Dict(
+    pkg => colored_logo(language_svgs[lang], color_map[pkg])
+    for (pkg, lang) in package_language
 )
 
 result_tasks = getindex.(results, 1) .|> string
