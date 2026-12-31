@@ -1,12 +1,30 @@
 include("utils.jl")
 
-# Produce 300,000 fully materialized points from the same polygon.
-# Meshes.HomogeneousSampling is a native area-based sampler; its
-# algorithm differs from GeometryOps' rejection sampler.
-polygon = read_polygon()
-method = HomogeneousSampling(300_000)
+# Load data
+polygon = read_polygon() |> domain
 
-sample_points(polygon, method) = collect(sample(polygon, method))
+# Create a `sample` function in the vein of the Python function
+function _sample(polygon, size)
+    box = boundingbox(polygon)
+    pmin, pmax = extrema(box)
 
-benchmark = @be sample_points($polygon, $method) seconds=15
+    xmin, ymin = to(pmin)
+    xmax, ymax = to(pmax)
+
+    map(1:size) do _
+        while true
+            x = xmin + (xmax - xmin) * rand()
+            y = ymin + (ymax - ymin) * rand()
+            point = Point(x, y)
+            if point ∈ polygon
+                return point
+            end
+        end
+    end
+end
+
+sample_points(polygon) = _sample(polygon, 300_000)
+
+# Benchmark the sampling of points within the polygon
+benchmark = @be sample_points($polygon) seconds=15
 write_benchmark_as_csv(benchmark; task="sample")
