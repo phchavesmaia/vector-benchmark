@@ -42,6 +42,7 @@ end
 
 resize!(f, 800, 1500)
 f
+save("benchmarks-barplots.png", f; px_per_unit=2)
 
 # summary plot
 
@@ -135,5 +136,6 @@ a.backgroundcolor[] = RGBAf(1, 1, 1, 0)
 leg.backgroundcolor[] = RGBAf(1, 1, 1, 0)
 p.markersize[] = 13
 f
+save("comparison.png", f; px_per_unit=2)
 
 
