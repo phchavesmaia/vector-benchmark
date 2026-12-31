@@ -69,6 +69,7 @@ marker_map = Dict(
     "geopandas" => language_marker_dict["python"],
     # Julia package
     "geometryops" => language_marker_dict["julia"],
+    "geostats" => language_marker_dict["julia"],
 )
 # package name to color
 color_map = Dict(
@@ -81,6 +82,7 @@ color_map = Dict(
     "geopandas" => Makie.wong_colors()[5],
     # Julia package
     "geometryops" => Makie.wong_colors()[3],
+    "geostats" => Makie.wong_colors()[7],
 )
 
 result_tasks = getindex.(results, 1) .|> string
@@ -133,5 +135,3 @@ a.backgroundcolor[] = RGBAf(1, 1, 1, 0)
 leg.backgroundcolor[] = RGBAf(1, 1, 1, 0)
 p.markersize[] = 13
 f
-
-
