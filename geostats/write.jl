@@ -1,9 +1,11 @@
 include("utils.jl")
 
-# Load input outside timing; GeoIO.save writes all 500,000 geometries
-# to a real GeoPackage. Reuse a fixed temporary path like geometryops/.
+# Load input points outside timing
 points = read_points()
+
+# Define output path
 output = joinpath(tempdir(), "vector-benchmark-geostats.gpkg")
 
+# Benchmark writing the points to the output GeoPackage
 benchmark = @be GeoIO.save($output, $points) seconds=20
 write_benchmark_as_csv(benchmark; task="write")
