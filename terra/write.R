@@ -7,7 +7,7 @@ for (i in seq_len(10)) {
 
   tmp = tempfile(fileext = ".gpkg")
 
-  t = system.time(writeVector(vec, tmp))
+  t = system.time(writeVector(vec, tmp, options = "nGroupTransactions=1000000"))
   t_vec[i] = t[["elapsed"]]
 
   unlink(tmp)

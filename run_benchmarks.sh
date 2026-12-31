@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
 
-R_packages=(sf terra s2 geos)
+#R_packages=(sf terra s2 geos)
+R_packages=()
 Python_packages=(geopandas)
 Julia_packages=(geometryops geostats)
 
